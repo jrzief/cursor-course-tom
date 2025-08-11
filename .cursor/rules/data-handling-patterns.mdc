@@ -1,0 +1,306 @@
+---
+alwaysApply: true
+description: Data handling patterns for server components, server actions, and validation
+globs: *.ts,*.tsx
+---
+
+# Data Handling Patterns
+
+This project follows strict patterns for data retrieval, mutations, and validation to ensure type safety and proper Next.js architecture.
+
+## Core Principles
+
+### 1. Data Retrieval - Server Components Only
+All data fetching MUST be done in Server Components, never in Client Components.
+
+**✅ Correct Pattern:**
+```typescript
+// app/dashboard/page.tsx (Server Component)
+import { db } from '@/db';
+import { decksTable } from '@/db/schema';
+import { auth } from '@clerk/nextjs/server';
+import { eq } from 'drizzle-orm';
+
+export default async function Dashboard() {
+  const { userId } = await auth();
+  
+  // Data fetching in Server Component
+  const decks = await db
+    .select()
+    .from(decksTable)
+    .where(eq(decksTable.userId, userId!));
+
+  return (
+    <div>
+      {decks.map(deck => (
+        <DeckCard key={deck.id} deck={deck} />
+      ))}
+    </div>
+  );
+}
+```
+
+**❌ Incorrect Pattern:**
+```typescript
+// Client Component with useEffect for data fetching
+'use client';
+import { useEffect, useState } from 'react';
+
+export default function Dashboard() {
+  const [decks, setDecks] = useState([]);
+  
+  useEffect(() => {
+    // ❌ NEVER fetch data in Client Components
+    fetch('/api/decks').then(res => res.json()).then(setDecks);
+  }, []);
+
+  return <div>{/* render decks */}</div>;
+}
+```
+
+### 2. Data Mutations - Server Actions Only
+All CREATE, UPDATE, DELETE operations MUST be performed using Server Actions.
+
+**✅ Correct Pattern:**
+```typescript
+// lib/actions.ts
+'use server';
+
+import { db } from '@/db';
+import { decksTable } from '@/db/schema';
+import { auth } from '@clerk/nextjs/server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+
+// Always define Zod schema for validation
+const CreateDeckSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(255, 'Title too long'),
+  description: z.string().optional(),
+});
+
+// Always use TypeScript types derived from Zod
+type CreateDeckInput = z.infer<typeof CreateDeckSchema>;
+
+export async function createDeck(input: CreateDeckInput) {
+  // Always validate with Zod
+  const validatedInput = CreateDeckSchema.parse(input);
+  
+  const { userId } = await auth();
+  if (!userId) throw new Error('Unauthorized');
+
+  const [deck] = await db
+    .insert(decksTable)
+    .values({
+      ...validatedInput,
+      userId,
+    })
+    .returning();
+
+  revalidatePath('/dashboard');
+  return deck;
+}
+```
+
+**❌ Incorrect Patterns:**
+```typescript
+// ❌ Using FormData without proper typing
+export async function createDeck(formData: FormData) {
+  const title = formData.get('title'); // ❌ No type safety
+  // Missing validation
+}
+
+// ❌ No Zod validation
+export async function createDeck(input: { title: string }) {
+  // ❌ Direct input without validation
+  const deck = await db.insert(decksTable).values(input);
+}
+
+// ❌ API route instead of Server Action
+// app/api/decks/route.ts
+export async function POST(request: Request) {
+  // ❌ Should use Server Action instead
+}
+```
+
+### 3. Data Validation - Zod Schemas Required
+All data validation MUST use Zod schemas with proper TypeScript typing.
+
+**Required Dependencies:**
+Ensure `zod` is installed:
+```bash
+npm install zod
+```
+
+**✅ Schema Patterns:**
+```typescript
+// lib/schemas.ts
+import { z } from 'zod';
+
+// Deck schemas
+export const CreateDeckSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(255, 'Title too long'),
+  description: z.string().optional(),
+});
+
+export const UpdateDeckSchema = z.object({
+  id: z.number().positive(),
+  title: z.string().min(1).max(255).optional(),
+  description: z.string().optional(),
+});
+
+// Card schemas
+export const CreateCardSchema = z.object({
+  deckId: z.number().positive(),
+  front: z.string().min(1, 'Front text is required'),
+  back: z.string().min(1, 'Back text is required'),
+});
+
+// Export TypeScript types
+export type CreateDeckInput = z.infer<typeof CreateDeckSchema>;
+export type UpdateDeckInput = z.infer<typeof UpdateDeckSchema>;
+export type CreateCardInput = z.infer<typeof CreateCardSchema>;
+```
+
+### 4. Complete Server Action Examples
+
+**Create Action:**
+```typescript
+'use server';
+
+import { CreateDeckSchema, type CreateDeckInput } from '@/lib/schemas';
+
+export async function createDeck(input: CreateDeckInput) {
+  const validatedInput = CreateDeckSchema.parse(input);
+  const { userId } = await auth();
+  if (!userId) throw new Error('Unauthorized');
+
+  const [deck] = await db
+    .insert(decksTable)
+    .values({ ...validatedInput, userId })
+    .returning();
+
+  revalidatePath('/dashboard');
+  return { success: true, deck };
+}
+```
+
+**Update Action:**
+```typescript
+'use server';
+
+import { UpdateDeckSchema, type UpdateDeckInput } from '@/lib/schemas';
+import { eq, and } from 'drizzle-orm';
+
+export async function updateDeck(input: UpdateDeckInput) {
+  const validatedInput = UpdateDeckSchema.parse(input);
+  const { userId } = await auth();
+  if (!userId) throw new Error('Unauthorized');
+
+  const [deck] = await db
+    .update(decksTable)
+    .set(validatedInput)
+    .where(and(
+      eq(decksTable.id, validatedInput.id),
+      eq(decksTable.userId, userId)
+    ))
+    .returning();
+
+  revalidatePath('/dashboard');
+  return { success: true, deck };
+}
+```
+
+**Delete Action:**
+```typescript
+'use server';
+
+import { z } from 'zod';
+
+const DeleteDeckSchema = z.object({
+  id: z.number().positive(),
+});
+
+export async function deleteDeck(input: z.infer<typeof DeleteDeckSchema>) {
+  const { id } = DeleteDeckSchema.parse(input);
+  const { userId } = await auth();
+  if (!userId) throw new Error('Unauthorized');
+
+  await db
+    .delete(decksTable)
+    .where(and(
+      eq(decksTable.id, id),
+      eq(decksTable.userId, userId)
+    ));
+
+  revalidatePath('/dashboard');
+  return { success: true };
+}
+```
+
+### 5. Form Handling in Client Components
+
+**✅ Correct Pattern with useActionState:**
+```typescript
+'use client';
+
+import { useActionState } from 'react';
+import { createDeck } from '@/lib/actions';
+import type { CreateDeckInput } from '@/lib/schemas';
+
+export function CreateDeckForm() {
+  const [state, formAction, pending] = useActionState(
+    async (prevState: any, formData: FormData) => {
+      const input: CreateDeckInput = {
+        title: formData.get('title') as string,
+        description: formData.get('description') as string || undefined,
+      };
+      
+      try {
+        await createDeck(input);
+        return { success: true, error: null };
+      } catch (error) {
+        return { success: false, error: error.message };
+      }
+    },
+    { success: false, error: null }
+  );
+
+  return (
+    <form action={formAction}>
+      <input name="title" required />
+      <textarea name="description" />
+      <button type="submit" disabled={pending}>
+        {pending ? 'Creating...' : 'Create Deck'}
+      </button>
+      {state.error && <p className="error">{state.error}</p>}
+    </form>
+  );
+}
+```
+
+## File Organization
+
+- **Server Actions**: `lib/actions.ts` or `lib/actions/`
+- **Zod Schemas**: `lib/schemas.ts` 
+- **Database**: `db/index.ts`, `db/schema.ts`
+- **Server Components**: `app/` directory
+- **Client Components**: Mark with `'use client'` directive
+
+## Database Schema Reference
+
+Current schema includes:
+- [decksTable](mdc:src/db/schema.ts) - Flashcard decks
+- [cardsTable](mdc:src/db/schema.ts) - Individual flashcards
+
+## Enforcement Rules
+
+1. **NEVER** use FormData as a type parameter for Server Actions
+2. **ALWAYS** validate inputs with Zod before database operations
+3. **ALWAYS** use TypeScript types derived from Zod schemas
+4. **NEVER** perform data fetching in Client Components
+5. **ALWAYS** use Server Actions for mutations, never API routes
+6. **ALWAYS** call `revalidatePath()` after mutations to update UI
+7. **ALWAYS** check authentication before database operations
+8. **ALWAYS** use proper error handling and user feedback
+
+This ensures type safety, security, and follows Next.js App Router best practices.

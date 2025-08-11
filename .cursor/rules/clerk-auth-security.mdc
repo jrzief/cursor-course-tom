@@ -1,0 +1,152 @@
+---
+alwaysApply: true
+description: "Clerk authentication and data security patterns"
+---
+
+# Clerk Authentication & Data Security Rules
+
+This project uses [Clerk](https://clerk.com) for authentication. **CRITICAL**: Users must ONLY access their own data and never see data from other users.
+
+## Authentication Setup
+
+- Authentication is handled by Clerk via [@clerk/nextjs](mdc:package.json)
+- Middleware is configured in [middleware.ts](mdc:src/middleware.ts) with `clerkMiddleware()`
+- Layout includes ClerkProvider in [layout.tsx](mdc:src/app/layout.tsx)
+
+## Database Schema & User Isolation
+
+The database schema in [schema.ts](mdc:src/db/schema.ts) shows proper user isolation:
+- `decksTable` has `userId: varchar({ length: 255 }).notNull()` - Clerk user ID
+- `cardsTable` references decks, inheriting user isolation via deck ownership
+
+## MANDATORY Security Patterns
+
+### 1. Server Actions & API Routes
+```typescript
+import { auth } from "@clerk/nextjs/server";
+
+// ALWAYS start server actions/API routes with auth check
+export async function getDecks() {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Unauthorized");
+  }
+  
+  // ALWAYS filter by userId
+  return await db.select().from(decksTable).where(eq(decksTable.userId, userId));
+}
+
+// For deck-related operations, verify deck ownership
+export async function getDeckCards(deckId: number) {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Unauthorized");
+  }
+  
+  // First verify the deck belongs to the user
+  const deck = await db.select().from(decksTable)
+    .where(and(eq(decksTable.id, deckId), eq(decksTable.userId, userId)))
+    .limit(1);
+    
+  if (!deck.length) {
+    throw new Error("Deck not found or unauthorized");
+  }
+  
+  // Then get cards for that deck
+  return await db.select().from(cardsTable).where(eq(cardsTable.deckId, deckId));
+}
+```
+
+### 2. Component Security
+```typescript
+import { auth } from "@clerk/nextjs/server";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+
+// For server components that need auth
+export default async function MyPage() {
+  const { userId } = await auth();
+  if (!userId) {
+    redirect("/sign-in");
+  }
+  
+  // Safe to fetch user-specific data here
+}
+
+// For client components, use Clerk components
+export default function MyClientComponent() {
+  return (
+    <>
+      <SignedOut>
+        <SignInButton />
+      </SignedOut>
+      <SignedIn>
+        {/* Protected content */}
+      </SignedIn>
+    </>
+  );
+}
+```
+
+### 3. Route Protection
+- Use [middleware.ts](mdc:src/middleware.ts) for route-level protection
+- Protected pages should verify auth and redirect if needed
+- API routes MUST check `auth()` before any database operations
+
+## Required Imports
+```typescript
+// Server-side auth
+import { auth } from "@clerk/nextjs/server";
+
+// Client-side components  
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+
+// Database operations
+import { eq, and } from "drizzle-orm";
+import { db } from "@/db";
+import { decksTable, cardsTable } from "@/db/schema";
+```
+
+## Database Query Patterns
+
+### ✅ CORRECT - Always filter by userId
+```typescript
+// Get user's decks
+const decks = await db.select().from(decksTable)
+  .where(eq(decksTable.userId, userId));
+
+// Get specific deck (verify ownership)
+const deck = await db.select().from(decksTable)
+  .where(and(eq(decksTable.id, deckId), eq(decksTable.userId, userId)));
+
+// Create deck (set userId)
+await db.insert(decksTable).values({
+  title: "My Deck",
+  userId: userId, // REQUIRED
+});
+```
+
+### ❌ FORBIDDEN - These patterns MUST NEVER be used
+```typescript
+// NEVER query without userId filter
+const allDecks = await db.select().from(decksTable); // DANGEROUS!
+
+// NEVER trust client-provided userId
+const userId = request.userId; // Use auth() instead
+
+// NEVER skip ownership verification
+const cards = await db.select().from(cardsTable)
+  .where(eq(cardsTable.deckId, deckId)); // Missing deck ownership check!
+```
+
+## Error Handling
+- Return 401/403 for unauthorized access attempts
+- Never expose error details that could leak other users' data
+- Log security violations for monitoring
+
+## Testing Data Isolation
+When testing, verify:
+1. User A cannot see User B's decks/cards
+2. User A cannot modify User B's data by manipulating IDs
+3. Direct API calls with different user tokens are properly isolated
+
+Remember: **Every database query involving user data MUST include userId filtering or ownership verification.**

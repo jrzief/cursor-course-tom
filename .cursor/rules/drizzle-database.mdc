@@ -1,0 +1,91 @@
+---
+alwaysApply: true
+---
+# Drizzle Database Rules
+
+## Schema Reference
+All database interactions must use the Drizzle schema defined in [src/db/schema.ts](mdc:src/db/schema.ts).
+
+## Available Tables
+
+### Decks Table
+- **Table**: `decksTable`
+- **Purpose**: Represents a collection of flashcards (e.g., "Indonesian Language", "British History")
+- **Fields**:
+  - `id`: Primary key (auto-generated)
+  - `title`: varchar(255), not null
+  - `description`: text, nullable
+  - `userId`: varchar(255), not null (Clerk user ID)
+  - `createdAt`: timestamp with default
+  - `updatedAt`: timestamp with default
+
+### Cards Table
+- **Table**: `cardsTable`
+- **Purpose**: Individual flashcards within a deck
+- **Fields**:
+  - `id`: Primary key (auto-generated)
+  - `deckId`: Foreign key to decksTable (cascade delete)
+  - `front`: text, not null (question/prompt side)
+  - `back`: text, not null (answer side)
+  - `createdAt`: timestamp with default
+  - `updatedAt`: timestamp with default
+
+## Database Connection
+Always import the database connection from [src/db/index.ts](mdc:src/db/index.ts).
+
+## Query Guidelines
+
+### ALWAYS Use Drizzle Queries
+- Import tables from `@/db/schema`
+- Use Drizzle's query builders: `select()`, `insert()`, `update()`, `delete()`
+- Use `eq()`, `and()`, `or()` for conditions
+- Use `desc()`, `asc()` for ordering
+
+### Examples
+
+```typescript
+import { db } from "@/db";
+import { decksTable, cardsTable } from "@/db/schema";
+import { eq, and, desc } from "drizzle-orm";
+
+// Get all decks for a user
+const userDecks = await db
+  .select()
+  .from(decksTable)
+  .where(eq(decksTable.userId, userId))
+  .orderBy(desc(decksTable.createdAt));
+
+// Get cards for a specific deck
+const deckCards = await db
+  .select()
+  .from(cardsTable)
+  .where(eq(cardsTable.deckId, deckId));
+
+// Create a new deck
+const [newDeck] = await db
+  .insert(decksTable)
+  .values({
+    title,
+    description,
+    userId,
+  })
+  .returning();
+
+// Update a card
+await db
+  .update(cardsTable)
+  .set({ front, back, updatedAt: new Date() })
+  .where(eq(cardsTable.id, cardId));
+```
+
+## Restrictions
+- **NEVER** write raw SQL queries
+- **NEVER** use string-based table names
+- **ALWAYS** use the exported table objects from schema
+- **ALWAYS** use Drizzle's type-safe query builders
+- **ALWAYS** handle the userId for security (users should only access their own data)
+
+## Relationships
+- Cards belong to Decks via `deckId` foreign key
+- Deleting a deck will cascade delete all its cards
+- Always verify deck ownership before allowing card operations

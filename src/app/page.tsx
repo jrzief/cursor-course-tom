@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
 
 export default function Home() {
   return (
@@ -12,18 +13,36 @@ export default function Home() {
           height={38}
           priority
         />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+        <SignedOut>
+          <div className="text-center sm:text-left">
+            <h2 className="text-2xl font-bold mb-4">Welcome! Please sign in to get started.</h2>
+            <p className="text-lg text-gray-600 dark:text-gray-400">
+              Click the Sign In or Sign Up button in the header to authenticate with Clerk.
+            </p>
+          </div>
+        </SignedOut>
+
+        <SignedIn>
+          <div className="text-center sm:text-left">
+            <h2 className="text-2xl font-bold mb-4">🎉 You're signed in!</h2>
+            <p className="text-lg text-gray-600 dark:text-gray-400 mb-6">
+              Clerk authentication is working perfectly with your Next.js App Router application.
+            </p>
+          </div>
+          
+          <ol className="font-sans list-inside list-decimal text-sm/6 text-center sm:text-left">
+            <li className="mb-2 tracking-[-.01em]">
+              Get started by editing{" "}
+              <code className="bg-black/[.05] dark:bg-white/[.06] font-sans font-semibold px-1 py-0.5 rounded">
+                src/app/page.tsx
+              </code>
+              .
+            </li>
+            <li className="tracking-[-.01em]">
+              Save and see your changes instantly.
+            </li>
+          </ol>
+        </SignedIn>
 
         <div className="flex gap-4 items-center flex-col sm:flex-row">
           <a

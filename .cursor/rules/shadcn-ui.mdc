@@ -1,0 +1,60 @@
+---
+alwaysApply: true
+---
+
+# shadcn/ui Component Library Rules
+
+This project uses **shadcn/ui** for all UI elements and components.
+
+## Project Configuration
+
+shadcn/ui is already initialized in this project. The configuration can be found in [components.json](mdc:cursor-course-tom/components.json).
+
+Current configuration:
+- Style: new-york
+- Using React Server Components (RSC)
+- TypeScript enabled
+- Tailwind CSS integration with CSS variables
+- Icon library: Lucide React
+
+## Component Installation
+
+If a particular component is not installed, use the following command to add it:
+
+```bash
+npx shadcn@latest add [component-name]
+```
+
+**Examples:**
+- `npx shadcn@latest add button` - Install the button component
+- `npx shadcn@latest add input` - Install the input component
+- `npx shadcn@latest add card` - Install the card component
+- `npx shadcn@latest add dialog` - Install the dialog component
+
+## Component Usage Guidelines
+
+1. **Always use shadcn/ui components** for UI elements instead of creating custom components from scratch
+2. Import components from the established aliases defined in [components.json](mdc:cursor-course-tom/components.json):
+   - `@/components/ui` for UI components
+   - `@/components` for custom components
+   - `@/lib/utils` for utility functions
+
+3. **Component file structure:**
+   - All shadcn/ui components are stored in `src/components/ui/`
+   - Custom components should be in `src/components/`
+
+4. **Before creating any UI component:**
+   - Check if shadcn/ui has an equivalent component
+   - If it exists but isn't installed, use the installation command above
+   - Only create custom components when shadcn/ui doesn't provide the needed functionality
+
+## Available Component Categories
+
+shadcn/ui provides components for:
+- Form elements (Button, Input, Textarea, Select, etc.)
+- Layout (Card, Sheet, Dialog, etc.)
+- Navigation (Tabs, Accordion, etc.)
+- Data display (Table, Badge, Avatar, etc.)
+- Feedback (Alert, Toast, etc.)
+
+Always check the [shadcn/ui documentation](https://ui.shadcn.com/) for available components before implementing custom solutions.
