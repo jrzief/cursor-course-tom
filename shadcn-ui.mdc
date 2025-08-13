@@ -1,0 +1,347 @@
+# shadcn/ui Component Library Rules
+
+This project EXCLUSIVELY uses [shadcn/ui](https://ui.shadcn.com/) for ALL user interface components. **ABSOLUTELY NO custom UI components should be created.**
+
+## MANDATORY UI Component Rules
+
+### 1. ONLY Use shadcn/ui Components
+- **NEVER** create custom UI components outside of the shadcn/ui ecosystem
+- **ALWAYS** use existing shadcn/ui components from `@/components/ui/`
+- **NEVER** write custom CSS for styling components (use Tailwind utilities only)
+- **NEVER** create custom styled components or CSS modules
+
+### 2. Available shadcn/ui Components
+The project currently includes these shadcn/ui components in `src/components/ui/`:
+
+- `alert-dialog.tsx` - Modal dialogs and confirmations
+- `badge.tsx` - Status indicators and labels
+- `button.tsx` - All button interactions
+- `card.tsx` - Content containers and cards
+- `dropdown-menu.tsx` - Dropdown menus and context menus
+- `input.tsx` - Form inputs
+- `label.tsx` - Form labels
+- `textarea.tsx` - Multi-line text inputs
+
+### 3. Adding New shadcn/ui Components
+When you need additional UI components:
+
+```bash
+# Add new shadcn/ui components using the CLI
+npx shadcn@latest add [component-name]
+
+# Examples:
+npx shadcn@latest add dialog
+npx shadcn@latest add form
+npx shadcn@latest add table
+npx shadcn@latest add tabs
+```
+
+**NEVER** create custom alternatives - always use the official shadcn/ui component.
+
+### 4. Component Configuration
+Current shadcn/ui configuration in `components.json`:
+- **Style**: "new-york" 
+- **Base Color**: "gray"
+- **CSS Variables**: enabled
+- **Icon Library**: "lucide-react"
+- **TypeScript**: enabled
+- **RSC (React Server Components)**: enabled
+
+## CLERK AUTHENTICATION UI RULES
+
+### 1. MANDATORY: Use shadcn/ui Buttons for Clerk
+Clerk authentication MUST use shadcn/ui buttons with modal mode:
+
+**✅ CORRECT Pattern (already implemented):**
+```typescript
+import { SignInButton, SignUpButton, SignedIn, SignedOut } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
+
+export default function Layout() {
+  return (
+    <div>
+      <SignedOut>
+        <SignInButton mode="modal">
+          <Button variant="default">
+            Sign In
+          </Button>
+        </SignInButton>
+        <SignUpButton mode="modal">
+          <Button variant="secondary">
+            Sign Up
+          </Button>
+        </SignUpButton>
+      </SignedOut>
+      <SignedIn>
+        <UserButton />
+      </SignedIn>
+    </div>
+  );
+}
+```
+
+**❌ FORBIDDEN Patterns:**
+```typescript
+// ❌ NEVER use default Clerk buttons
+<SignInButton>Sign In</SignInButton>
+
+// ❌ NEVER use redirect mode
+<SignInButton mode="redirect">
+
+// ❌ NEVER create custom auth buttons
+<button onClick={handleSignIn}>Sign In</button>
+
+// ❌ NEVER use Clerk's default styling
+<SignInButton />
+```
+
+### 2. Clerk Modal Configuration
+- **ALWAYS** use `mode="modal"` for sign-in and sign-up
+- **ALWAYS** wrap Clerk components with shadcn/ui Button components
+- **NEVER** use Clerk's default button styling
+- **ALWAYS** use appropriate button variants:
+  - Primary actions: `variant="default"`
+  - Secondary actions: `variant="secondary"`
+  - Destructive actions: `variant="destructive"`
+
+### 3. Clerk Appearance Customization
+Use Clerk's appearance prop to match shadcn/ui design system:
+
+```typescript
+<ClerkProvider appearance={{ baseTheme: dark }}>
+  {/* App content */}
+</ClerkProvider>
+```
+
+## COMPONENT USAGE PATTERNS
+
+### 1. Form Components
+**✅ Use shadcn/ui form components:**
+```typescript
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+export function MyForm() {
+  return (
+    <form>
+      <Label htmlFor="title">Title</Label>
+      <Input id="title" name="title" />
+      
+      <Label htmlFor="description">Description</Label>
+      <Textarea id="description" name="description" />
+      
+      <Button type="submit">Submit</Button>
+    </form>
+  );
+}
+```
+
+### 2. Layout Components
+**✅ Use shadcn/ui layout components:**
+```typescript
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+export function ContentCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Title <Badge>New</Badge></CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p>Content goes here</p>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+### 3. Interactive Components
+**✅ Use shadcn/ui interactive components:**
+```typescript
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+export function InteractiveComponent() {
+  return (
+    <div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">Options</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Edit</DropdownMenuItem>
+          <DropdownMenuItem>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="destructive">Delete</Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+```
+
+## STYLING RULES
+
+### 1. Tailwind CSS Only
+- **ONLY** use Tailwind CSS utility classes for styling
+- **NEVER** write custom CSS outside of the shadcn/ui component definitions
+- **NEVER** create custom CSS modules or styled-components
+- **ALWAYS** use Tailwind for spacing, colors, typography, and layout
+
+### 2. Design Tokens
+Use shadcn/ui design tokens and CSS variables:
+- Colors: Use CSS variables like `hsl(var(--primary))` 
+- Spacing: Use Tailwind spacing scale
+- Typography: Use Tailwind typography utilities
+- Shadows: Use Tailwind shadow utilities
+
+### 3. Dark Mode
+The project uses dark mode by default:
+- **ALWAYS** ensure components work in dark mode
+- **NEVER** hardcode light mode colors
+- **USE** CSS variables for color theming
+
+## FORBIDDEN PRACTICES
+
+### ❌ NEVER Do These:
+
+1. **Custom UI Components:**
+   ```typescript
+   // ❌ NEVER create custom buttons
+   export function CustomButton() {
+     return <button className="custom-btn">Click me</button>;
+   }
+   ```
+
+2. **Custom CSS:**
+   ```css
+   /* ❌ NEVER write custom component styles */
+   .custom-component {
+     background: blue;
+     padding: 20px;
+   }
+   ```
+
+3. **Non-shadcn Libraries:**
+   ```typescript
+   // ❌ NEVER use other UI libraries
+   import { Button } from 'antd';
+   import { Button } from '@mui/material';
+   import { Button } from 'chakra-ui';
+   ```
+
+4. **Inline Styles:**
+   ```typescript
+   // ❌ NEVER use inline styles
+   <div style={{ backgroundColor: 'blue' }}>Content</div>
+   ```
+
+5. **Custom Clerk UI:**
+   ```typescript
+   // ❌ NEVER create custom auth components
+   export function CustomSignInForm() {
+     return (
+       <form onSubmit={handleSignIn}>
+         <input type="email" />
+         <button>Sign In</button>
+       </form>
+     );
+   }
+   ```
+
+## REQUIRED IMPORTS
+
+Always import from the correct shadcn/ui paths:
+
+```typescript
+// ✅ Correct shadcn/ui imports
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+
+// ✅ Correct Clerk imports with shadcn/ui integration
+import { SignInButton, SignUpButton } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
+
+// ✅ Correct icon imports
+import { ChevronDown, Plus, Trash } from "lucide-react";
+```
+
+## COMPONENT COMPOSITION
+
+Build complex UI by composing shadcn/ui components:
+
+```typescript
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Edit } from "lucide-react";
+
+export function DeckCard({ deck }) {
+  return (
+    <Card className="hover:shadow-lg transition-shadow">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="flex items-center gap-2">
+          {deck.title}
+          <Badge variant="secondary">{deck.cardCount} cards</Badge>
+        </CardTitle>
+        <Button variant="ghost" size="sm">
+          <Edit className="h-4 w-4" />
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <p className="text-muted-foreground mb-4">{deck.description}</p>
+        <Button className="w-full">
+          <Plus className="h-4 w-4 mr-2" />
+          Study Deck
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+## ENFORCEMENT
+
+- **ALL** UI components MUST be shadcn/ui components
+- **ALL** authentication UI MUST use shadcn/ui buttons with Clerk modals
+- **NO EXCEPTIONS** - even simple components must use shadcn/ui
+- **CODE REVIEWS** should reject any custom UI components
+- **LINTING** should be configured to prevent non-shadcn/ui component usage
+
+This ensures consistency, accessibility, and maintainability across the entire application while providing a professional, cohesive user experience.

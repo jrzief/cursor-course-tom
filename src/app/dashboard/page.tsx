@@ -1,100 +1,54 @@
-import { SignInButton, SignUpButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { auth } from '@clerk/nextjs/server';
+import { redirect } from 'next/navigation';
+import { getDecks } from '@/lib/actions';
+import { CreateDeckForm } from '@/components/create-deck-form';
+import { DeckCard } from '@/components/deck-card';
 
-export default function Dashboard() {
+export default async function Dashboard() {
+  const { userId } = await auth();
+  
+  if (!userId) {
+    redirect('/');
+  }
+
+  const decks = await getDecks();
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-4xl font-bold text-center mb-8">Dashboard</h1>
-        
-        <SignedOut>
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 text-center">
-            <h2 className="text-2xl font-semibold mb-4">Welcome to the Dashboard</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-8">
-              Please sign in or create an account to access your dashboard.
+    <div className="container mx-auto p-6 max-w-6xl">
+      <div className="flex flex-col space-y-6">
+        <header className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Your Flashcard Decks</h1>
+            <p className="text-muted-foreground">
+              Manage your flashcard collections and practice your learning.
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <SignInButton mode="modal">
-                <button className="w-full sm:w-auto px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                  Sign In
-                </button>
-              </SignInButton>
-              
-              <SignUpButton mode="modal">
-                <button className="w-full sm:w-auto px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
-                  Sign Up
-                </button>
-              </SignUpButton>
-            </div>
           </div>
-        </SignedOut>
+        </header>
 
-        <SignedIn>
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-semibold">Welcome to your Dashboard!</h2>
-                <UserButton />
+        <section aria-label="Create new deck">
+          <CreateDeckForm />
+        </section>
+
+        <section aria-label="Your deck collection">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {decks.length === 0 ? (
+              <div className="col-span-full text-center py-12">
+                <div className="space-y-3">
+                  <h3 className="text-xl font-semibold text-muted-foreground">
+                    No decks yet
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Create your first flashcard deck to get started!
+                  </p>
+                </div>
               </div>
-              <p className="text-gray-600 dark:text-gray-400">
-                You are successfully authenticated. This is your personal dashboard area.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Profile</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Manage your account settings and personal information.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Analytics</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  View your activity and performance metrics.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Settings</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Configure your preferences and application settings.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Notifications</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Manage your notification preferences and alerts.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Reports</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Generate and download various reports.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h3 className="text-xl font-semibold mb-3">Help & Support</h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Get help and contact our support team.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-blue-800 dark:text-blue-200 mb-2">
-                Authentication Status
-              </h3>
-              <p className="text-blue-600 dark:text-blue-300">
-                ✅ You are successfully authenticated with Clerk. Your session is secure and active.
-              </p>
-            </div>
+            ) : (
+              decks.map((deck) => (
+                <DeckCard key={deck.id} deck={deck} />
+              ))
+            )}
           </div>
-        </SignedIn>
+        </section>
       </div>
     </div>
   );

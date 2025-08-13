@@ -1,8 +1,6 @@
 ---
 alwaysApply: true
-description: "Clerk authentication and data security patterns"
 ---
-
 # Clerk Authentication & Data Security Rules
 
 This project uses [Clerk](https://clerk.com) for authentication. **CRITICAL**: Users must ONLY access their own data and never see data from other users.
@@ -66,7 +64,7 @@ import { SignedIn, SignedOut } from "@clerk/nextjs";
 export default async function MyPage() {
   const { userId } = await auth();
   if (!userId) {
-    redirect("/sign-in");
+    redirect("/");
   }
   
   // Safe to fetch user-specific data here

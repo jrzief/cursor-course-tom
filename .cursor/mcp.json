@@ -1,0 +1,9 @@
+{
+  /* "mcpServers": {
+    "Neon": {
+      "command": "npx -y mcp-remote https://mcp.neon.tech/sse",
+      "env": {},
+      "args": []
+    }
+  } */
+}
